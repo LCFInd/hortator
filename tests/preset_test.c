@@ -112,11 +112,12 @@ static int8_t slot_fx(uint32_t slot, uint32_t id)       /* user slot's stored FX
 }
 
 /* the banks (plan 2026-10-19-presets Task 5, tools/presets.json -> preset_bank.h): every voice's default = its first
- * preset (MATRX, CLTRX: none, their defaults kept); MACHINEDRUM 55, CLASSIC 56, MODERN 40; names unique, 1..8
+ * preset (MATRX, CLTRX: none, their defaults kept); MACHINEDRUM 55, CLASSIC 56, MODERN 44 (FRACTURE's FMX: 4 after
+ * FM's); names unique, 1..8
  * characters; every knob within its model's range; at most 4 per voice, each in its voice's bank */
 static uint32_t bank_of_model(uint32_t m)
 {
-    return m >= DM_KTRX ? (uint32_t)PB_MD : m <= DM_CLAVE ? (uint32_t)PB_CLASSIC : (uint32_t)PB_MODERN;
+    return m == DM_FMX ? (uint32_t)PB_MODERN : m >= DM_KTRX ? (uint32_t)PB_MD : m <= DM_CLAVE ? (uint32_t)PB_CLASSIC : (uint32_t)PB_MODERN;
 }
 static void test_defaults_are_first_presets(void)
 {
@@ -137,15 +138,15 @@ static void test_defaults_are_first_presets(void)
         }
     }
     check("every model's default knobs = its first preset's (MATRX, CLTRX: no preset)", ok);
-    ok = PRE_NFACT == 151u && PRE_BANK_START[PB_MD] == 0u && PRE_BANK_START[PB_MODERN] == 55u &&
-         PRE_BANK_START[PB_CLASSIC] == 95u && PRE_BANK_START[PB_USER] == PRE_NFACT &&
+    ok = PRE_NFACT == 155u && PRE_BANK_START[PB_MD] == 0u && PRE_BANK_START[PB_MODERN] == 55u &&
+         PRE_BANK_START[PB_CLASSIC] == 99u && PRE_BANK_START[PB_USER] == PRE_NFACT &&
          PRE_BANK_START[PB_N] == PRE_NFACT + PRE_NUSER;          /* (fix 8: MACHINEDRUM, MODERN, CLASSIC) */
     for (i = 0; i < PRE_NFACT; i++)
-        ok &= preset_get(i, &p) && preset_bank_of(i) == (i < 55u ? (uint32_t)PB_MD : i < 95u ? (uint32_t)PB_MODERN
+        ok &= preset_get(i, &p) && preset_bank_of(i) == (i < 55u ? (uint32_t)PB_MD : i < 99u ? (uint32_t)PB_MODERN
                                                                                               : (uint32_t)PB_CLASSIC);
     ok &= PRE_NUSER == 96u && preset_bank_of(user_id(0)) == PB_USER && preset_bank_of(user_id(95)) == PB_USER &&
           preset_bank_of(user_id(96)) == PB_N && !preset_get(user_id(96), &p) && !preset_get(PRE_NONE, &p);
-    check("banks: MACHINEDRUM 55, MODERN 40, CLASSIC 56, then USER 96; a bad id: none", ok);
+    check("banks: MACHINEDRUM 55, MODERN 44, CLASSIC 56, then USER 96; a bad id: none", ok);
     for (i = 0, ok = 1; i < PRE_NFACT; i++) {
         uint32_t len = (uint32_t)strnlen(PRE_FACTORY[i].name, sizeof PRE_FACTORY[i].name);
         p = PRE_FACTORY[i];
@@ -663,7 +664,8 @@ static void test_bank_order_old_refs(void)
             break;
         }
     }
-    check("every 0.22.0 factory preset's uid: the same preset (name, voice) in the new banks", ok && PRE022_N == PRE_NFACT);
+    check("every 0.22.0 factory preset's uid: the same preset (name, voice) in the new banks (FMX's 4 added)",
+          ok && PRE022_N + 4u == PRE_NFACT);
     check("(the reorder moved MODERN's and CLASSIC's ids: 96 of them; MACHINEDRUM's 55 stay)", moved == 96u);
     fresh();
     for (k = 0; k < NTRK; k++)                       /* a 0.22.0 project: the presets of every bank, one edited */

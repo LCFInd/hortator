@@ -1487,6 +1487,74 @@
     "note": "low tom, a pitch sweep"
    },
    {
+    "uid": 152,
+    "name": "FMXKICK",
+    "model": "FMX",
+    "k": [
+     -15,
+     70,
+     30,
+     0,
+     4,
+     20,
+     50,
+     0
+    ],
+    "source": "designed",
+    "note": "FRACTURE: the clean FM-X kick, the reference (today's default): ~46 Hz, a short FM transient, a pitch drop"
+   },
+   {
+    "uid": 153,
+    "name": "FMXMETAL",
+    "model": "FMX",
+    "k": [
+     12,
+     75,
+     70,
+     0,
+     13,
+     90,
+     0,
+     30
+    ],
+    "source": "designed",
+    "note": "FRACTURE: inharmonic metal (ratio 5.19), a little folded feedback"
+   },
+   {
+    "uid": 154,
+    "name": "STAHLBD",
+    "model": "FMX",
+    "k": [
+     -12,
+     60,
+     60,
+     24,
+     4,
+     25,
+     70,
+     20
+    ],
+    "source": "designed",
+    "note": "FRACTURE: EBM kick, hard-clipped (HRD8), a deep pitch drop"
+   },
+   {
+    "uid": 155,
+    "name": "CORRODE",
+    "model": "FMX",
+    "k": [
+     -5,
+     95,
+     110,
+     58,
+     22,
+     100,
+     20,
+     110
+    ],
+    "source": "designed",
+    "note": "FRACTURE: chaos impact, ratio 21.7, folded (FLD10), feedback near full"
+   },
+   {
     "uid": 144,
     "name": "SQUELCH",
     "model": "ACID",

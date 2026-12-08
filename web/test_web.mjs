@@ -224,7 +224,7 @@ async function counter() {
   const site = { protocol: "https:", hostname: "deadactive.github.io" };
   const calls = [];
   const spy = (url, opt) => { calls.push([url, opt]); return Promise.resolve({ ok: true }); };
-  ok(GC_CODE === "deadactive" && counterOn(site), "counter: the site's code, deadactive: on at the published site");
+  ok(GC_CODE === "" && !counterOn(site) && counterOn(site, "deadactive"), "counter: FRACTURE ships it off (no code); with a code it is on at a published site");
   ok(!counterOn(site, "") && countInstall("0.23.0", { code: "", loc: site, fetch: spy }) === false && calls.length === 0,
     "counter: off without a code: no ping");
   ok(await installCount({ code: "", loc: site, fetch: spy }) === null && calls.length === 0, "counter: off: no read");
@@ -269,10 +269,11 @@ async function counter() {
       createElement: (tag) => ({ tag, dataset: {}, setAttribute(k, v) { this[k] = v; } }), head: { append: (e) => added.push(e) } };
   };
   const d1 = fakeDoc();
-  ok(loadPageCounter({ doc: d1, loc: site }) === true && d1.added.length === 1 && d1.added[0].tag === "script"
+  ok(loadPageCounter({ doc: d1, loc: site, code: "deadactive" }) === true && d1.added.length === 1 && d1.added[0].tag === "script"
     && d1.added[0].src === "https://gc.zgo.at/count.js" && d1.added[0].async === true
     && d1.added[0]["data-goatcounter"] === "https://deadactive.goatcounter.com/count", "counter: count.js on the site, async, https");
-  ok(loadPageCounter({ doc: d1, loc: site }) === false && d1.added.length === 1, "counter: count.js added once");
+  ok(loadPageCounter({ doc: d1, loc: site, code: "deadactive" }) === false && d1.added.length === 1, "counter: count.js added once");
+  ok(loadPageCounter({ doc: fakeDoc(), loc: site }) === false, "counter: FRACTURE's default (no code) adds no count.js, even on the published site");
   for (const loc of [{ protocol: "http:", hostname: "127.0.0.1" }, { protocol: "http:", hostname: "localhost" }, undefined]) {
     const d = fakeDoc();
     ok(loadPageCounter({ doc: d, loc }) === false && d.added.length === 0, `counter: no count.js on ${loc ? loc.hostname : "no page"}`);

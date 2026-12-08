@@ -56,6 +56,8 @@ cc -O1 -g -fsanitize=signed-integer-overflow -fno-sanitize-recover=all -Wall -Wn
 "$OUT/insert_test"
 cc -O2 -Wall -Wno-unused-function -Wno-int-to-pointer-cast -Wno-macro-redefined -Ibuild/gen -Ifirmware/src -o "$OUT/fm_test" tests/fm_test.c -lm
 "$OUT/fm_test"
+cc -O1 -g -fsanitize=signed-integer-overflow -fno-sanitize-recover=all -Wall -Wno-unused-function -Wno-int-to-pointer-cast -Wno-macro-redefined -Ibuild/gen -Ifirmware/src -o "$OUT/fmx_test" tests/fmx_test.c -lm   # (FRACTURE FM-X; UBSan: the shapers, the feedback)
+"$OUT/fmx_test"
 cc -O1 -g -fsanitize=signed-integer-overflow -fno-sanitize-recover=all -Wall -Wno-unused-function -Wno-int-to-pointer-cast -Wno-macro-redefined -Ibuild/gen -Ifirmware/src -o "$OUT/ktrx_test" tests/ktrx_test.c -lm   # (UBSan: Q31 envelopes, 64-bit pitch)
 "$OUT/ktrx_test"
 cc -O1 -g -fsanitize=signed-integer-overflow -fno-sanitize-recover=all -Wall -Wno-unused-function -Wno-int-to-pointer-cast -Wno-macro-redefined -Ibuild/gen -Ifirmware/src -o "$OUT/sdtrx_test" tests/sdtrx_test.c -lm   # (UBSan: Q31 envelopes, the tanh's 64-bit products)
@@ -237,6 +239,10 @@ else
     echo "phys_ref: SKIPPED (offline: tests/fetch_daisysp.sh could not fetch DaisySP)"
     FID=" (fidelity SKIPPED: offline)"
 fi
-sh tests/guard_test.sh
-python3 tools/check_untouched.py
+if git rev-parse -q --verify "refs/tags/$(sed -n 's/^FROZEN_BASE \([^ ]*\) .*/\1/p' tools/frozen_base.txt)" >/dev/null; then
+    sh tests/guard_test.sh
+    python3 tools/check_untouched.py
+else                                    # FRACTURE: no baseline tag here (it is in no published history)
+    sh tools/fracture_frozen_check.sh
+fi
 echo "ALL DRUM HOST TESTS PASSED$FID"

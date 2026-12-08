@@ -892,6 +892,50 @@ static void write_efmmetal(const char *dir)
     write_demo(dir, "efm_hats_choke.wav", 4, filter_bar_none);
 }
 
+/* FRACTURE FM-X demos (120 BPM, whole mix): fmx_<preset>.wav, each FMX factory preset 2 bars; fmx_ebm.wav: an EBM
+ * loop of FMX only (STAHLBD four on the floor, FMXMETAL off-beats, a crossover-clipped tom, a CORRODE hit on the
+ * one), 4 bars */
+static void fmx_track(track_t *t, const char *preset, const char *pat)
+{
+    uint32_t i, id;
+    preset_t pr;
+    drum_set_model(t, DM_FMX);
+    for (id = 0; id < PRE_NFACT; id++)
+        if (preset_get(id, &pr) && !strcmp(pr.name, preset))
+            preset_apply(t, &pr, id);
+    for (i = 0; i < 16u; i++) {
+        t->step[i].on = pat[i] == 'x' || pat[i] == 'X';
+        t->step[i].acc = pat[i] == 'X';
+    }
+}
+
+static void write_fmx(const char *dir)
+{
+    static const char *const PR[4] = {"FMXKICK", "FMXMETAL", "STAHLBD", "CORRODE"};
+    static const char *const PP[4] = {"x...x...x...x...", "x.x.x.x.x.x.x.x.", "x...x...x...x...", "x.......x......."};
+    char name[64];
+    uint32_t i, k;
+    for (i = 0; i < 4u; i++) {
+        host_init();
+        fmx_track(&trk[0], PR[i], PP[i]);
+        snprintf(name, sizeof name, "fmx_%s.wav", PR[i]);
+        for (k = 0; name[k]; k++)
+            name[k] = (char)(name[k] >= 'A' && name[k] <= 'Z' ? name[k] + 32 : name[k]);
+        write_demo(dir, name, 2, filter_bar_none);
+    }
+    host_init();
+    fmx_track(&trk[0], "STAHLBD", "X...x...x...x..x");
+    fmx_track(&trk[1], "FMXMETAL", "..x...x...x...X.");
+    fmx_track(&trk[2], "FMXKICK", "......x....x..x.");
+    trk[2].p[P_E0] = 0;                                 /* .. as a tom: 110 Hz, ratio 1.5, XOV6 */
+    trk[2].p[P_E0 + 3] = 38;
+    trk[2].p[P_E0 + 4] = 6;
+    fmx_track(&trk[3], "CORRODE", "x...............");
+    for (i = 4; i < NTRK; i++)
+        trk[i].p[P_MUTE] = 1;
+    write_demo(dir, "fmx_ebm.wav", 4, filter_bar_none);
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : "build/drum_renders";
@@ -1015,6 +1059,7 @@ int main(int argc, char **argv)
     write_sdtrx_b2trx(dir);
     write_trxp(dir);
     write_efmmetal(dir);
+    write_fmx(dir);
     write_efmn(dir);
     write_bdefm(dir);
     return 0;
