@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# FRACTURE: 2026 LCF Industries
+# Build FRACTURE on every push: the installable firmware package and the browser emulator, with every test.
+# The JieLi toolchain and AC79 SDK are downloaded on each run (cached between runs), never committed: they are not ours
+# to redistribute. The firmware is a test build: install at your own risk; recovery needs FM-1-transporter.
+name: FRACTURE build
+
+on:
+  push:
+    branches: [fracture-dev, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Firmware (.fwsc) and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      JIELI_TOOLCHAIN: ${{ github.workspace }}/../jieli/toolchain
+      AC79_SDK: ${{ github.workspace }}/../fw-AC79_AIoT_SDK
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0                 # the frozen-path guard compares with Hortator 44c9ad4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install Pillow
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Host compiler (the tests are written for clang, as on macOS)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -sf "$(command -v clang)" "$RUNNER_TEMP/bin/cc"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          clang --version | head -1
+
+      - name: Cache the JieLi toolchain
+        id: tc
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../jieli
+          key: jieli-linux-toolchain-v1
+
+      - name: Download the JieLi toolchain
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: sh tools/get_toolchain.sh "$GITHUB_WORKSPACE/../jieli"
+
+      - name: Cache the AC79 SDK files
+        id: sdk
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../fw-AC79_AIoT_SDK
+          key: ac79-sdk-V1.2.1_2023-12-13-wl82-tools-v1
+
+      - name: Download the AC79 SDK (only cpu/wl82/tools, the three files the package uses)
+        if: steps.sdk.outputs.cache-hit != 'true'
+        run: |
+          D="$GITHUB_WORKSPACE/../fw-AC79_AIoT_SDK"
+          URL=https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git
+          TAG=AC79NN_SDK_V1.2.1_2023-12-13
+          if git clone --depth 1 --branch "$TAG" --filter=blob:none --sparse "$URL" "$D"; then
+            git -C "$D" sparse-checkout set cpu/wl82/tools
+          else
+            rm -rf "$D"
+            git clone --depth 1 --branch "$TAG" "$URL" "$D"
+          fi
+          ls -la "$D/cpu/wl82/tools/uboot.boot" "$D/cpu/wl82/tools/cfg_tool.bin" "$D/cpu/wl82/tools/cfg/eq_cfg_hw.bin"
+
+      - name: Build the firmware package
+        run: DRUM_PACKAGE=1 ./build.sh
+
+      - name: Firmware host tests (update path, storage, USB, regression, CPU budget)
+        run: sh tests/run_tests.sh
+
+      - name: Drum host tests (every engine, FMX, UI, editor protocol, fidelity, frozen-path guard)
+        run: sh tests/run_drum_tests.sh
+
+      - name: Web tests
+        run: |
+          node web/test_web.mjs
+          node web/editor/test_editor.mjs
+
+      - name: Upload the firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: fracture-firmware-${{ github.sha }}
+          path: |
+            build/*.fwsc
+            build/felucca.bin
+            build/loader/ota.bin
+            docs/fracture/FMX.md
+          retention-days: 30
+          if-no-files-found: error
+
+  emulator:
+    name: Browser emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install Pillow
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Host compiler
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -sf "$(command -v clang)" "$RUNNER_TEMP/bin/cc"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Build the emulator (emscripten in Docker) and run its tests
+        run: bash tools/build_sim.sh
+      - name: Upload the emulator
+        uses: actions/upload-artifact@v4
+        with:
+          name: fracture-emulator-${{ github.sha }}
+          path: build/sim
+          retention-days: 30
+      - name: Package for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fracture-dev'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/sim
+
+  pages:
+    name: Publish the emulator (GitHub Pages)
+    needs: emulator
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fracture-dev'
+    runs-on: ubuntu-24.04
+    continue-on-error: true               # Pages may not be switched on yet (Settings > Pages > Source: GitHub Actions)
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
