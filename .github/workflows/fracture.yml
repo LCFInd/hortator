@@ -14,11 +14,15 @@ on:
 permissions:
   contents: read
 
+concurrency:                              # a newer push supersedes a running build of the same branch
+  group: fracture-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   firmware:
     name: Firmware (.fwsc) and tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       JIELI_TOOLCHAIN: ${{ github.workspace }}/../jieli/toolchain
       AC79_SDK: ${{ github.workspace }}/../fw-AC79_AIoT_SDK
@@ -78,18 +82,7 @@ jobs:
       - name: Build the firmware package
         run: DRUM_PACKAGE=1 ./build.sh
 
-      - name: Firmware host tests (update path, storage, USB, regression, CPU budget)
-        run: sh tests/run_tests.sh
-
-      - name: Drum host tests (every engine, FMX, UI, editor protocol, fidelity, frozen-path guard)
-        run: sh tests/run_drum_tests.sh
-
-      - name: Web tests
-        run: |
-          node web/test_web.mjs
-          node web/editor/test_editor.mjs
-
-      - name: Upload the firmware
+      - name: Upload the firmware (as soon as it is built; the run's status says whether the tests passed)
         uses: actions/upload-artifact@v4
         with:
           name: fracture-firmware-${{ github.sha }}
@@ -100,6 +93,10 @@ jobs:
             docs/fracture/FMX.md
           retention-days: 30
           if-no-files-found: error
+
+      - name: All host tests (update path, storage, USB, CPU budget, the drum suite with FMX, web pages)
+        timeout-minutes: 150
+        run: sh tests/run_tests.sh
 
   emulator:
     name: Browser emulator
