@@ -94,8 +94,24 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Diagnose the BLE OS test on this runner (its tasks run on 2 KiB stacks, as on the FM-1)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          grep -o -w -E 'amx_tile|avx512f' /proc/cpuinfo | sort | uniq -c || true
+          cc -O1 -Wall -Wno-unused-function -Wno-deprecated-declarations -Ifirmware/src/ble \
+            -o "$RUNNER_TEMP/ble_os_test" tests/ble/ble_os_test.c
+          echo "== lazy binding";  timeout 60 "$RUNNER_TEMP/ble_os_test" | tail -1 || echo "lazy binding: hung or failed ($?)"
+          echo "== LD_BIND_NOW=1"; LD_BIND_NOW=1 timeout 60 "$RUNNER_TEMP/ble_os_test" | tail -1 || echo "bind now: hung or failed ($?)"
+
+      # LD_BIND_NOW: the host BLE tests run tasks on 2 KiB stacks (the FM-1's budget). Linux's lazy symbol binding saves
+      # the CPU's extended state on the current stack on a task's first library call; on CPUs with AMX that is several
+      # KiB, which overruns such a stack. Binding at load time keeps the resolver off the task stacks. Host only: the
+      # firmware has no dynamic linker.
       - name: All host tests (update path, storage, USB, CPU budget, the drum suite with FMX, web pages)
-        timeout-minutes: 150
+        timeout-minutes: 75
+        env:
+          LD_BIND_NOW: "1"
         run: sh tests/run_tests.sh
 
   emulator:
