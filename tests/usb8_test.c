@@ -729,7 +729,7 @@ static void run_bus(uint32_t ms, uint32_t poll_hz, uint32_t jit_ns, uint32_t pha
 {
     uint64_t end = now_ns + (uint64_t)ms * 1000000u, next_tok = (now_ns / 1000000u + 1u) * 1000000u + 20000u;
     double tick = 1e9 / 10000.0 * (1.0 + 30e-6), next_tick = (double)now_ns + phase_ns;
-    uint32_t sub = 0, every = 10000u / poll_hz;
+    uint32_t sub = 0, every = poll_hz ? 10000u / poll_hz : 0u;   /* 0: no extra polls (x86 traps on / 0; arm64 gave 0) */
     while (now_ns < end) {
         uint64_t t = end, tk = (uint64_t)next_tick;
         if (next_half < t)
