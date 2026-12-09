@@ -97,6 +97,15 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      # tools/upstream_build.sh builds the pinned frozen baseline, whose commit is in no published history. Hortator
+      # 44c9ad4, FRACTURE's starting point, is built in its place: the frozen code must equal it (H2), and the worst-case
+      # stack is compared with it (H3), so these show exactly what FRACTURE changed.
+      - name: Build Hortator 44c9ad4 as the H2 / H3 reference
+        run: |
+          git worktree add --detach build/upstream 44c9ad4aa57bebf63f412bd552e57143c30b4065
+          (cd build/upstream && ./build.sh > build.log 2>&1) || { tail -30 build/upstream/build.log; exit 1; }
+          ls -la build/upstream/build/felucca.dis
+
       - name: Diagnose the BLE OS test on this runner (its tasks run on 2 KiB stacks, as on the FM-1)
         continue-on-error: true
         timeout-minutes: 5
