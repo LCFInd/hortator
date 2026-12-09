@@ -31,6 +31,9 @@ jobs:
         with:
           fetch-depth: 0                 # the frozen-path guard compares with Hortator 44c9ad4
 
+      - name: Hortator's release tags (gate 2a compares the update path with the last drum-v* release)
+        run: git fetch --no-tags https://github.com/DeadActive/hortator 'refs/tags/drum-v*:refs/tags/drum-v*' && git describe --tags --abbrev=0 --match 'drum-v*'
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
