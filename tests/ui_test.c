@@ -6199,7 +6199,7 @@ static void test_filter_screens(void)
 static void test_insert_screens(void)
 {
     static const char *const SHOT[IT_N] = {"insert/off", "insert/soft", "insert/hard", "insert/fold", "insert/fuzz",
-                                           "insert/crush", "insert/phasr", "insert/flang", "insert/chor"};
+                                           "insert/crush", "insert/phasr", "insert/flang", "insert/chor", "insert/rat"};
     uint32_t k, ty;
     int16_t *vp;
     ui_host_init();

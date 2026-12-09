@@ -1817,7 +1817,7 @@ static void graph_chorus(void)
 }
 
 /* INSERT 1/2 and 2/2 (insert.c): the TYPE in large, MIX and SRR under it; at the right a sine's cycle as the track's
- * chain bends it (SRR's steps, then the drive's / CRUSH's curve at MIX, after Skiff's graph_insert), or for the swept
+ * chain bends it (SRR's steps, then the drive's / CRUSH's / RAT's curve at MIX, after Skiff's graph_insert), or for the swept
  * ones their sweep over two cycles (PHASR and FLANG a triangle, FLANG's squared, CHOR a sine, as deep as DEPTH). Both
  * off: OFF */
 static void graph_insert(void)
@@ -1845,7 +1845,7 @@ static void graph_insert(void)
     cv_hdot(100, 235, 46, C_INK);                                /* 0 */
     for (i = 0; i < 136u; i++) {
         int32_t y, x = sine_i(i * 31580641u) * 3 / 4;        /* (one cycle across 136 px) */
-        if (ty >= IT_PHASER) {
+        if (ty >= IT_PHASER && ty <= IT_CHORUS) {
             uint32_t ph = (uint32_t)((i % 68u) * 65536u / 68u) << 16;
             int32_t sw = ty == IT_CHORUS ? osc_sine(ph) : (int32_t)ins_tri(ph) - 32768;
             if (ty == IT_FLANGER)
@@ -1857,7 +1857,10 @@ static void graph_insert(void)
             y = h;
             if (ty == IT_CRUSH)
                 y = ins_shape(IT_CRUSH, h, ins_bits_sh(a));
-            else if (ty)
+            else if (ty == IT_RAT) {                         /* the midrange gain into the rails and the diodes */
+                int32_t v = clamp(h + (int32_t)(((int64_t)h * RAT_G1[a & 127]) >> 8), -RAT_RAIL, RAT_RAIL);
+                y = (rat_diode(mulq16(v, 27307u)) * ((LEVEL_Q12[cc & 127] * 13107) >> 14)) >> 12;
+            } else if (ty)
                 y = (ins_shape(ty, ((h >> 3) * (4096 + a * a * 3)) >> 9, 0) * LEVEL_Q12[cc & 127]) >> 12;
             y = h + (int32_t)(((int64_t)(clamp(y, -40000, 40000) - h) * mix) >> 15);
         }

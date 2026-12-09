@@ -51,7 +51,7 @@ static const char *const N_SLOOP[] = {"OFF", "FWD", "PING", "LOOPI", "ONE"};   /
                                                                      * (dm_sample.c; stored: append only) */
 static const char *const N_SPLAY[] = {"KEY", "CHOP"};                /* P_SPLAY: the SAMPLE model's PLAY (dm_sample.c) */
 static const char *const N_LSRC[] = {"LFO1", "LFO2"};                /* an LFO DEST slot's SRC */
-static const char *const N_ITYPE[] = {"OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CRUSH", "PHASR", "FLANG", "CHOR"};   /* INSERT
+static const char *const N_ITYPE[] = {"OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CRUSH", "PHASR", "FLANG", "CHOR", "RAT"};   /* INSERT
                                                                      * TYPE (IT_; insert.c) */
 static const char *const N_IBITS[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
                                       "16", 0};             /* CRUSH BITS (insert.c ins_bits_sh) */
@@ -185,17 +185,19 @@ static const param_desc_t RS_CHORD_DESC = {"CHORD", F_INT, 0, 127, 0, N_RCHORD, 
 /* the INSERT's A B C as its TYPE names them (Skiff 1.3, from Felucca 1.5; insert.c): the drives, CRUSH, the swept
  * ones; OFF: TP's A B C */
 #define PU(l, f, df, n, u) {l, f, 0, 127, df, n, u}
-static const param_desc_t INS_DESC[3][3] = {
+static const param_desc_t INS_DESC[4][3] = {
     {PU("DRIVE", F_PCT, 64, 0, 0), PU("TONE", F_CUTOFF, 96, 0, 0), PU("LEVEL", F_DB, 96, 0, 0)},
     {PU("BITS", F_INT, 64, N_IBITS, 0), PU("RATE", F_INT, 96, N_IRATE, "Hz"), PU("LPF", F_CUTOFF, 96, 0, 0)},
     {PU("RATE", F_LFOHZ, 64, 0, 0), PU("DEPTH", F_PCT, 96, 0, 0), PU("FDBK", F_PCT, 96, 0, 0)},
+    /* RAT (FRACTURE): the pedal's three knobs; FILTER as the pedal's, darker clockwise */
+    {PU("DIST", F_PCT, 64, 0, 0), PU("FILTR", F_PCT, 40, 0, 0), PU("VOL", F_DB, 96, 0, 0)},
 };
 #undef PU
 static const param_desc_t *ins_desc(int32_t type, uint32_t k)
 {
     if (type <= IT_OFF || type >= IT_N)
         return &TP[P_IA + k];
-    return &INS_DESC[type < IT_CRUSH ? 0 : type == IT_CRUSH ? 1 : 2][k];
+    return &INS_DESC[type < IT_CRUSH ? 0 : type == IT_CRUSH ? 1 : type == IT_RAT ? 3 : 2][k];
 }
 
 static const param_desc_t *track_desc(const track_t *t, uint32_t id)
