@@ -97,6 +97,14 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Upload the web installer (build/site, with this package; serve it locally, open it in Chrome or Edge)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fracture-installer-${{ github.sha }}
+          path: build/site
+          retention-days: 30
+          if-no-files-found: error
+
       # tools/upstream_build.sh builds the pinned frozen baseline, whose commit is in no published history. Hortator
       # 44c9ad4, FRACTURE's starting point, is built in its place: the frozen code must equal it (H2), and the worst-case
       # stack is compared with it (H3), so these show exactly what FRACTURE changed.
